@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baby Hippo Zootopia English Academy</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .zootopia-gradient {
+            background: linear-gradient(to bottom, #1e3a8a, #3b82f6, #f97316);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useRef } = React;
+
+        const ZOOTOPIA_AVATARS = [
+            { id: 'judy', name: 'Judy Hopps', image: 'https://picsum.photos/seed/judy-rabbit/150/150', color: 'bg-blue-100 border-blue-400' },
+            { id: 'nick', name: 'Nick Wilde', image: 'https://picsum.photos/seed/nick-fox/150/150', color: 'bg-orange-100 border-orange-400' },
+            { id: 'flash', name: 'Flash', image: 'https://picsum.photos/seed/sloth-flash/150/150', color: 'bg-yellow-100 border-yellow-400' },
+            { id: 'clawhauser', name: 'Clawhauser', image: 'https://picsum.photos/seed/cheetah-donut/150/150', color: 'bg-pink-100 border-pink-400' },
+            { id: 'bogo', name: 'Chief Bogo', image: 'https://picsum.photos/seed/buffalo-bogo/150/150', color: 'bg-slate-200 border-slate-500' },
+            { id: 'lionheart', name: 'Mayor Lionheart', image: 'https://picsum.photos/seed/lion-mayor/150/150', color: 'bg-amber-100 border-amber-500' },
+        ];
+
+        const BABY_HIPPO_QUESTIONS = [
+            { id: 1, question: "What color is a banana?", options: ["Red", "Yellow", "Blue", "Green"], correctAnswer: "Yellow", image: "https://picsum.photos/seed/banana/400/300" },
+            { id: 2, question: "How many fingers do you have on one hand?", options: ["Three", "Four", "Five", "Ten"], correctAnswer: "Five", image: "https://picsum.photos/seed/hand/400/300" },
+            { id: 3, question: "Which animal is very big and has a trunk?", options: ["Mouse", "Cat", "Elephant", "Rabbit"], correctAnswer: "Elephant", image: "https://picsum.photos/seed/elephant/400/300" },
+            { id: 4, question: "What do you use to smell things?", options: ["Eyes", "Ears", "Nose", "Mouth"], correctAnswer: "Nose", image: "https://picsum.photos/seed/nose/400/300" },
+            { id: 5, question: "Which one is a toy?", options: ["Chair", "Doll", "Table", "Bed"], correctAnswer: "Doll", image: "https://picsum.photos/seed/doll/400/300" },
+            { id: 6, question: "What is the opposite of 'Big'?", options: ["Tall", "Small", "Long", "Heavy"], correctAnswer: "Small", image: "https://picsum.photos/seed/small/400/300" },
+            { id: 7, question: "Where does a fish live?", options: ["In the sky", "In the forest", "In the water", "In a house"], correctAnswer: "In the water", image: "https://picsum.photos/seed/fish/400/300" },
+            { id: 8, question: "What do you wear on your feet?", options: ["Hat", "Gloves", "Shoes", "Shirt"], correctAnswer: "Shoes", image: "https://picsum.photos/seed/shoes/400/300" },
+            { id: 9, question: "Which fruit is red and round?", options: ["Banana", "Apple", "Grape", "Pear"], correctAnswer: "Apple", image: "https://picsum.photos/seed/apple/400/300" },
+            { id: 10, question: "What animal says 'Woof Woof'?", options: ["Cat", "Dog", "Bird", "Pig"], correctAnswer: "Dog", image: "https://picsum.photos/seed/dog/400/300" },
+        ];
+
+        function App() {
+            const [gameState, setGameState] = useState('start');
+            const [childName, setChildName] = useState('');
+            const [selectedAvatar, setSelectedAvatar] = useState(null);
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(30);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+            const [questions, setQuestions] = useState([]);
+            const timerRef = useRef(null);
+
+            useEffect(() => { lucide.createIcons(); }, [gameState]);
+
+            const startGame = () => {
+                if (!childName || !selectedAvatar) return;
+                setQuestions([...BABY_HIPPO_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 10));
+                setScore(0); setCurrentQuestionIndex(0); setGameState('playing'); startTimer();
+            };
+
+            const startTimer = () => {
+                setTimeLeft(30);
+                if (timerRef.current) clearInterval(timerRef.current);
+                timerRef.current = setInterval(() => {
+                    setTimeLeft((prev) => {
+                        if (prev <= 1) { handleAnswer(null); return 0; }
+                        return prev - 1;
+                    });
+                }, 1000);
+            };
+
+            const handleAnswer = (answer) => {
+                if (timerRef.current) clearInterval(timerRef.current);
+                setSelectedAnswer(answer);
+                const correct = answer === questions[currentQuestionIndex].correctAnswer;
+                setIsCorrect(correct);
+                if (correct) { setScore(s => s + 1); triggerFireworks(); }
+                setTimeout(() => {
+                    if (currentQuestionIndex < questions.length - 1) {
+                        setCurrentQuestionIndex(i => i + 1); setSelectedAnswer(null); setIsCorrect(null); startTimer();
+                    } else { setGameState('result'); }
+                }, 1500);
+            };
+
+            const triggerFireworks = () => {
+                const end = Date.now() + 3000;
+                const interval = setInterval(() => {
+                    if (Date.now() > end) return clearInterval(interval);
+                    confetti({ particleCount: 50, origin: { x: Math.random(), y: Math.random() - 0.2 } });
+                }, 250);
+            };
+
+            const StartScreen = () => (
+                <div className="fade-in flex flex-col items-center justify-center space-y-10 text-center p-10 glass-card rounded-[3rem] shadow-2xl border-8 border-blue-900 max-w-lg w-full relative overflow-hidden">
+                    <h1 className="text-6xl font-black text-blue-900 tracking-tighter">ZOOTOPIA</h1>
+                    <p className="text-3xl font-bold text-orange-500 uppercase">Academy</p>
+                    <button onClick={() => setGameState('setup')} className="px-16 py-5 bg-blue-900 text-white font-black text-3xl rounded-2xl shadow-lg">JOIN NOW</button>
+                </div>
+            );
+
+            const SetupScreen = () => (
+                <div className="fade-in flex flex-col items-center space-y-8 p-8 glass-card rounded-[2.5rem] shadow-2xl border-4 border-orange-500 max-w-2xl w-full">
+                    <h2 className="text-4xl font-black text-blue-900 uppercase">Registration</h2>
+                    <input type="text" value={childName} onChange={e => setChildName(e.target.value)} placeholder="Cadet name..." className="w-full p-5 text-2xl font-bold rounded-2xl border-4 border-blue-100" />
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                        {ZOOTOPIA_AVATARS.map(a => (
+                            <button key={a.id} onClick={() => setSelectedAvatar(a)} className={`relative transition-all transform hover:scale-110 ${selectedAvatar?.id === a.id ? 'scale-110' : 'opacity-70 grayscale-[0.5]'}`}>
+                                <img src={a.image} className={`w-full aspect-square rounded-2xl border-4 ${selectedAvatar?.id === a.id ? a.color : 'bg-gray-100 border-gray-200'}`} />
+                                <p className="text-[10px] font-black mt-1">{a.name}</p>
+                            </button>
+                        ))}
+                    </div>
+                    <button disabled={!childName || !selectedAvatar} onClick={startGame} className={`w-full py-5 text-white font-black text-3xl rounded-2xl ${childName && selectedAvatar ? 'bg-orange-500' : 'bg-gray-300'}`}>READY!</button>
+                </div>
+            );
+
+            const QuizScreen = () => (
+                <div className="w-full max-w-3xl space-y-6 fade-in">
+                    <div className="flex items-center justify-between bg-blue-900 p-4 rounded-2xl shadow-xl text-white">
+                        <div className="flex items-center gap-3">
+                            <img src={selectedAvatar?.image} className="w-14 h-14 rounded-full border-2 border-white" />
+                            <p className="text-xl font-black">{childName}</p>
+                        </div>
+                        <div className="flex gap-6">
+                            <div className="text-center"><p className="text-xs">TIME</p><p className="text-2xl font-black">{timeLeft}s</p></div>
+                            <div className="text-center"><p className="text-xs">SCORE</p><p className="text-2xl font-black">{score}</p></div>
+                        </div>
+                    </div>
+                    <div className="bg-white p-8 rounded-[3rem] shadow-2xl border-4 border-blue-900 space-y-8">
+                        <div className="flex flex-col items-center gap-6">
+                            <img src={questions[currentQuestionIndex].image} className="w-full max-w-md h-64 rounded-[2rem] object-cover border-8 border-gray-100" />
+                            <h2 className="text-4xl font-black text-gray-800 text-center">{questions[currentQuestionIndex].question}</h2>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {questions[currentQuestionIndex].options.map(o => (
+                                <button key={o} disabled={!!selectedAnswer} onClick={() => handleAnswer(o)} className={`p-6 text-2xl font-black rounded-2xl border-4 transition-all ${selectedAnswer ? (o === questions[currentQuestionIndex].correctAnswer ? 'bg-green-100 border-green-600 text-green-800' : (selectedAnswer === o ? 'bg-red-100 border-red-600 text-red-800' : 'bg-gray-50 opacity-50')) : 'bg-white border-gray-200 hover:border-blue-600'}`}>{o}</button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const ResultScreen = () => (
+                <div className="fade-in bg-white p-12 rounded-[4rem] shadow-2xl border-8 border-yellow-400 text-center space-y-10 max-w-lg w-full">
+                    <h2 className="text-5xl font-black text-blue-900 uppercase">CONGRATS!</h2>
+                    <div className="bg-blue-50 p-8 rounded-3xl border-4 border-blue-200">
+                        <p className="text-2xl font-black">FINAL SCORE</p>
+                        <div className="text-7xl font-black text-orange-500">{score}/10</div>
+                    </div>
+                    <button onClick={resetGame} className="w-full py-6 bg-blue-900 text-white font-black text-3xl rounded-3xl">RE-TRAIN</button>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen zootopia-gradient flex items-center justify-center p-4">
+                    <main className="relative z-10 w-full flex justify-center">
+                        {gameState === 'start' && <StartScreen />}
+                        {gameState === 'setup' && <SetupScreen />}
+                        {gameState === 'playing' && <QuizScreen />}
+                        {gameState === 'result' && <ResultScreen />}
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
